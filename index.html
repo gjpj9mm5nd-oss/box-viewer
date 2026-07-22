@@ -36,6 +36,7 @@
     cursor: grab;
     touch-action: none;
   }
+  #viewport.locked { cursor: default; }
   #viewport.dragging { cursor: grabbing; }
   #camera {
     position: absolute; inset: 0;
@@ -94,12 +95,7 @@
   #label svg { display: block; width: 100%; height: 100%; }
 
   #shadow {
-    position: absolute;
-    width: 700px; height: 700px;
-    background: radial-gradient(closest-side, rgba(0,0,0,.38), rgba(0,0,0,0) 68%);
-  }
-  html.light #shadow {
-    background: radial-gradient(closest-side, rgba(40,30,20,.30), rgba(40,30,20,0) 68%);
+    display: none;
   }
 
   /* ---------- chrome ---------- */
@@ -136,7 +132,7 @@
   #controls button { min-width: 88px; }
 
   /* Compact portfolio embed: the object is the title; controls stay quiet. */
-  header, #hint, #controls .sliderWrap, #bottleBtn, #themeBtn, #resetBtn { display: none !important; }
+  header, #hint { display: none !important; }
 
   @media (max-width: 600px) {
     #camera { perspective: 1800px; }
@@ -1245,16 +1241,6 @@ AAAAAAAAAAAAAAAAfAN1CAABvq6UjwAAAABJRU5ErkJggg=="/>
 
 <div id="controls">
   <button id="foldBtn">Fold</button>
-  <button id="unfoldBtn">Unfold</button>
-  <div class="sliderWrap">
-    <span>flat</span>
-    <input type="range" id="foldSlider" min="0" max="1000" value="1000">
-    <span>box</span>
-  </div>
-  <button id="bottleBtn">Bottle</button>
-  <button id="spinBtn" class="on">Spin</button>
-  <button id="themeBtn">Dark</button>
-  <button id="resetBtn">Reset</button>
 </div>
 
 <script>
@@ -1268,7 +1254,7 @@ AAAAAAAAAAAAAAAAfAN1CAABvq6UjwAAAABJRU5ErkJggg=="/>
   var EARS = 70.5; // tuck tab strip height
 
   var $ = function (id) { return document.getElementById(id); };
-  var viewport = $("viewport"), orbit = $("orbit"), rig = $("rig");
+  var viewport = $("viewport"), camera = $("camera"), orbit = $("orbit"), rig = $("rig");
   var hLeft = $("hLeft"), hRight = $("hRight"), hBack = $("hBack"),
       hTop = $("hTop"), hTopB = $("hTopB"), hEars = $("hEars"), hBottom = $("hBottom");
   var shadow = $("shadow"), bottle = $("bottle");
@@ -1340,10 +1326,11 @@ AAAAAAAAAAAAAAAAfAN1CAABvq6UjwAAAABJRU5ErkJggg=="/>
   var bottleEls = bottle.querySelectorAll(".bplane, .wstrip");
 
   // ---- state ----
-  var yaw = -32, pitch = -16, zoom = -260;
+  var FLAT_YAW = -8, FLAT_PITCH = 3;
+  var yaw = FLAT_YAW, pitch = FLAT_PITCH, userZoom = 1;
   var vYaw = 0, vPitch = 0;
-  var fold = 1, foldTarget = 1;
-  var spinning = true, dragging = false, showBottle = false;
+  var fold = 0, foldTarget = 0;
+  var dragging = false, showBottle = false;
 
   function seg(t, a, b) {
     var v = (t - a) / (b - a);
@@ -1370,8 +1357,18 @@ AAAAAAAAAAAAAAAAfAN1CAABvq6UjwAAAABJRU5ErkJggg=="/>
     rig.style.transform =
       "translate3d(" + px((1 - fold) * -W * 0.55) + "," + px((1 - fold) * H * 0.12) + "," + px(fold * D / 2) + ")";
 
+    // Fit the current state to the actual iframe, rather than to a device breakpoint.
+    // The flat dieline is much wider than the folded box, so both states get their
+    // own interpolated fit while retaining the visitor's zoom adjustment.
+    var vw = Math.max(1, viewport.clientWidth), vh = Math.max(1, viewport.clientHeight);
+    var usableW = Math.max(1, vw - 20), usableH = Math.max(1, vh - 64);
+    var flatScale = Math.min(usableW / 1080, usableH / 600);
+    var boxScale = Math.min(usableW / 560, usableH / 430);
+    var fitScale = (flatScale * (1 - fold) + boxScale * fold) * 0.98 * userZoom;
+    camera.style.perspective = px(Math.max(900, Math.min(2400, vw * 2.5)));
     orbit.style.transform =
-      "translateZ(" + px(zoom) + ") rotateX(" + pitch + "deg) rotateY(" + yaw + "deg)";
+      "rotateX(" + pitch + "deg) rotateY(" + yaw + "deg) scale(" + fitScale.toFixed(4) + ")";
+    viewport.classList.toggle("locked", foldTarget < 0.5);
 
     // fade each plane individually: group opacity would flatten the 3D and
     // paint the bottle over the box during the fold
@@ -1379,10 +1376,6 @@ AAAAAAAAAAAAAAAAfAN1CAABvq6UjwAAAABJRU5ErkJggg=="/>
     var op = (showBottle ? packed : 0).toFixed(3);
     bottle.style.visibility = op > 0.01 ? "visible" : "hidden";
     for (var i = 0; i < bottleEls.length; i++) bottleEls[i].style.opacity = op;
-
-    shadow.style.opacity = (0.85 * smooth(fold)).toFixed(3);
-    shadow.style.transform =
-      "translate3d(-350px," + px(H/2 + 26) + ",-350px) rotateX(90deg) translate3d(0,350px,0)";
 
     shade(aWrap, aBotB, aTopA, aEars);
   }
@@ -1425,6 +1418,7 @@ AAAAAAAAAAAAAAAAfAN1CAABvq6UjwAAAABJRU5ErkJggg=="/>
   // ---- interaction ----
   var lastX = 0, lastY = 0;
   viewport.addEventListener("pointerdown", function (e) {
+    if (foldTarget < 0.5 || fold < 0.98) return;
     dragging = true;
     viewport.classList.add("dragging");
     viewport.setPointerCapture(e.pointerId);
@@ -1446,43 +1440,28 @@ AAAAAAAAAAAAAAAAfAN1CAABvq6UjwAAAABJRU5ErkJggg=="/>
 
   viewport.addEventListener("wheel", function (e) {
     e.preventDefault();
-    zoom = Math.max(-1600, Math.min(700, zoom - e.deltaY * 1.4));
+    userZoom *= Math.exp(-e.deltaY * 0.0032);
+    userZoom = Math.max(0.45, Math.min(2.4, userZoom));
     hideHint();
   }, { passive: false });
 
   // ---- controls ----
-  var foldBtn = $("foldBtn"), unfoldBtn = $("unfoldBtn"), slider = $("foldSlider"), bottleBtn = $("bottleBtn"),
-      spinBtn = $("spinBtn"), themeBtn = $("themeBtn"), resetBtn = $("resetBtn");
+  var foldBtn = $("foldBtn");
 
   foldBtn.addEventListener("click", function () {
-    foldTarget = 1;
-  });
-  unfoldBtn.addEventListener("click", function () {
-    foldTarget = 0;
-  });
-  slider.addEventListener("input", function () {
-    fold = foldTarget = slider.value / 1000;
-  });
-  bottleBtn.addEventListener("click", function () {
-    showBottle = !showBottle;
-    bottleBtn.classList.toggle("on", showBottle);
-  });
-  spinBtn.addEventListener("click", function () {
-    spinning = !spinning;
-    spinBtn.classList.toggle("on", spinning);
-  });
-  themeBtn.addEventListener("click", function () {
-    var light = document.documentElement.classList.toggle("light");
-    themeBtn.textContent = light ? "Dark" : "Light";
-  });
-  resetBtn.addEventListener("click", function () {
-    yaw = -32; pitch = -16; zoom = -260; vYaw = vPitch = 0;
-    foldTarget = 1;
+    if (foldTarget > 0.5) {
+      foldTarget = 0;
+      yaw = FLAT_YAW; pitch = FLAT_PITCH;
+    } else {
+      foldTarget = 1;
+      yaw = -28; pitch = -12;
+    }
+    vYaw = vPitch = 0;
   });
   window.addEventListener("keydown", function (e) {
     if (e.code === "Space") {
       e.preventDefault();
-      (foldTarget > 0.5 ? unfoldBtn : foldBtn).click();
+      foldBtn.click();
     }
   });
 
@@ -1493,20 +1472,15 @@ AAAAAAAAAAAAAAAAfAN1CAABvq6UjwAAAABJRU5ErkJggg=="/>
   // small scripting API (console / automation)
   window.boxViewer = {
     setView: function (y, p, z) {
-      yaw = y; pitch = p; if (z !== undefined) zoom = z;
+      yaw = y; pitch = p; if (z !== undefined) userZoom = z;
       vYaw = vPitch = 0;
     },
     setFold: function (t, animate) {
       foldTarget = t;
-      if (!animate) { fold = t; slider.value = Math.round(t * 1000); }
-    },
-    setSpin: function (on) {
-      spinning = !!on;
-      spinBtn.classList.toggle("on", spinning);
+      if (!animate) fold = t;
     },
     setBottle: function (on) {
       showBottle = !!on;
-      bottleBtn.classList.toggle("on", showBottle);
     }
   };
 
@@ -1515,18 +1489,16 @@ AAAAAAAAAAAAAAAAfAN1CAABvq6UjwAAAABJRU5ErkJggg=="/>
     if (!dragging) {
       yaw += vYaw; pitch = Math.max(-89, Math.min(89, pitch + vPitch));
       vYaw *= 0.94; vPitch *= 0.94;
-      if (spinning) yaw += 0.12;
+      if (fold > 0.98) yaw += 0.025;
     }
     var d = foldTarget - fold;
     if (Math.abs(d) > 0.0005) {
       fold += d * 0.065;
-      slider.value = Math.round(fold * 1000);
     } else if (fold !== foldTarget) {
       fold = foldTarget;
-      slider.value = Math.round(fold * 1000);
     }
+    foldBtn.textContent = foldTarget > 0.5 ? "Unfold" : "Fold";
     foldBtn.classList.toggle("on", foldTarget > 0.5);
-    unfoldBtn.classList.toggle("on", foldTarget <= 0.5);
     update();
     requestAnimationFrame(frame);
   }
