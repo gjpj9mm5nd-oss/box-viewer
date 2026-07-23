@@ -1189,18 +1189,17 @@ AAAAAAAAAAAAAAAAfAN1CAABvq6UjwAAAABJRU5ErkJggg=="/>
               </defs>
               <circle cx="50" cy="50" r="49.5" fill="url(#waxtopg)"/>
             </svg>
-            <div id="waxLogo"><svg id="logo_Layer_1" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 85 85">
-  <!-- Generator: Adobe Illustrator 29.0.0, SVG Export Plug-In . SVG Version: 2.1.0 Build 186)  -->
+            <div id="waxLogo"><svg id="logo_Layer_2" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 71 39.5">
   <defs>
     <style>
-      .st0 {
-        fill: none;
-        stroke: #6e0a0e; stroke-width: 2.6;
-        stroke-miterlimit: 10;
+      .cls-1 {
+        fill: #030000;
       }
     </style>
   </defs>
-  <path class="st0" d="M76.9,43.9c-6.9,2-13.8,3.2-20.8,3.7-.7,0-1.3.6-1.4,1.3-.4,3.4-1.1,6.6-2.2,9.6-.3.9-.7,1.8-1.1,2.8-.5,1.2-2.2,1.2-2.7,0-.4-.9-.8-1.8-1.1-2.8-1-2.8-1.7-5.9-2.1-9,0-.8-.7-1.3-1.5-1.3-.5,0-1.1,0-1.6,0-.7,0-1.5,0-2.2,0-.8,0-1.4.5-1.5,1.3-.4,3.2-1.1,6.2-2.1,9-.3.9-.7,1.8-1.1,2.8-.5,1.2-2.2,1.2-2.7,0-.4-.9-.8-1.8-1.1-2.8-1-3-1.8-6.3-2.2-9.7,0-.7-.6-1.2-1.4-1.3-6.7-.6-13.4-1.7-20.1-3.7-1.4-.4-1.4-2.5,0-2.9,6.7-2,13.4-3.1,20.1-3.7.7,0,1.3-.6,1.4-1.3.5-4.4,1.6-8.6,3.3-12.3.5-1.2,2.2-1.2,2.8,0,1.6,3.6,2.7,7.6,3.2,11.7,0,.8.8,1.3,1.5,1.3.7,0,1.4,0,2.2,0,.5,0,1,0,1.6,0,.8,0,1.4-.5,1.5-1.3.5-4.1,1.6-8.1,3.2-11.7.5-1.2,2.2-1.2,2.8,0,1.7,3.7,2.8,7.9,3.3,12.2,0,.7.6,1.3,1.3,1.3,6.9.6,13.9,1.7,20.7,3.7,1.4.4,1.4,2.4,0,2.9h0Z"/>
+  <g id="logo_Layer_1-2" data-name="Layer 1">
+    <path class="cls-1" d="M69.95,21.2c-6.9,2-13.8,3.2-20.8,3.7-.7,0-1.3.6-1.4,1.3-.4,3.4-1.1,6.6-2.2,9.6-.3.9-.7,1.8-1.1,2.8-.5,1.2-2.2,1.2-2.7,0-.4-.9-.8-1.8-1.1-2.8-1-2.8-1.7-5.9-2.1-9,0-.8-.7-1.3-1.5-1.3h-3.8c-.8,0-1.4.5-1.5,1.3-.4,3.2-1.1,6.2-2.1,9-.3.9-.7,1.8-1.1,2.8-.5,1.2-2.2,1.2-2.7,0-.4-.9-.8-1.8-1.1-2.8-1-3-1.8-6.3-2.2-9.7,0-.7-.6-1.2-1.4-1.3-6.7-.6-13.4-1.7-20.1-3.7-1.4-.4-1.4-2.5,0-2.9,6.7-2,13.4-3.1,20.1-3.7.7,0,1.3-.6,1.4-1.3.5-4.4,1.6-8.6,3.3-12.3.5-1.2,2.2-1.2,2.8,0,1.6,3.6,2.7,7.6,3.2,11.7,0,.8.8,1.3,1.5,1.3h3.8c.8,0,1.4-.5,1.5-1.3.5-4.1,1.6-8.1,3.2-11.7.5-1.2,2.2-1.2,2.8,0,1.7,3.7,2.8,7.9,3.3,12.2,0,.7.6,1.3,1.3,1.3,6.9.6,13.9,1.7,20.7,3.7,1.4.4,1.4,2.4,0,2.9h0v.2Z"/>
+  </g>
 </svg></div>
           </div>
           <div class="bplane" id="waxPool">
@@ -1367,7 +1366,9 @@ AAAAAAAAAAAAAAAAfAN1CAABvq6UjwAAAABJRU5ErkJggg=="/>
     var usableW = Math.max(1, vw - 20), usableH = Math.max(1, vh - 64);
     var flatScale = Math.min(usableW / 1080, usableH / 600);
     var boxScale = Math.min(usableW / 560, usableH / 430);
-    var fitScale = (flatScale * (1 - fold) + boxScale * fold) * 0.86;
+    // Keep the wide dieline comfortably inside the frame, but let the much
+    // smaller folded carton use more of the available area.
+    var fitScale = flatScale * (1 - fold) * 0.86 + boxScale * fold;
     camera.style.perspective = px(Math.max(900, Math.min(2400, vw * 2.5)));
     // Zoom the already-composed camera output in 2D. Scaling the 3D orbit itself
     // also scales its depth, which exaggerates perspective and deforms the box.
