@@ -42,9 +42,11 @@
     position: absolute; inset: 0;
     perspective: 2400px;
     perspective-origin: 50% 46%;
+    transform-origin: 50% 50%;
+    will-change: transform;
   }
   #orbit, #rig, .hinge, #bottle { position: absolute; transform-style: preserve-3d; }
-  #orbit { left: 50%; top: 46%; width: 0; height: 0; }
+  #orbit { left: 50%; top: 50%; width: 0; height: 0; }
   #rig, .hinge, #bottle { width: 0; height: 0; }
 
   .panel {
@@ -1365,8 +1367,11 @@ AAAAAAAAAAAAAAAAfAN1CAABvq6UjwAAAABJRU5ErkJggg=="/>
     var usableW = Math.max(1, vw - 20), usableH = Math.max(1, vh - 64);
     var flatScale = Math.min(usableW / 1080, usableH / 600);
     var boxScale = Math.min(usableW / 560, usableH / 430);
-    var fitScale = (flatScale * (1 - fold) + boxScale * fold) * 0.98 * userZoom;
+    var fitScale = (flatScale * (1 - fold) + boxScale * fold) * 0.86;
     camera.style.perspective = px(Math.max(900, Math.min(2400, vw * 2.5)));
+    // Zoom the already-composed camera output in 2D. Scaling the 3D orbit itself
+    // also scales its depth, which exaggerates perspective and deforms the box.
+    camera.style.transform = "scale(" + userZoom.toFixed(4) + ")";
     orbit.style.transform =
       "rotateX(" + pitch + "deg) rotateY(" + yaw + "deg) scale(" + fitScale.toFixed(4) + ")";
     viewport.classList.toggle("locked", foldTarget < 0.5);
