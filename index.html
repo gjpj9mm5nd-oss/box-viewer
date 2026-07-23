@@ -1238,7 +1238,7 @@ AAAAAAAAAAAAAAAAfAN1CAABvq6UjwAAAABJRU5ErkJggg=="/>
   <div class="dims">Box 145 × 115 × 50 mm · Bottle 140 × 150 × 50 mm</div>
 </header>
 
-<div id="hint">drag to orbit · scroll to zoom · space to fold</div>
+<div id="hint">drag to orbit · space to fold</div>
 
 <div id="controls">
   <button id="foldBtn">Fold</button>
@@ -1329,7 +1329,7 @@ AAAAAAAAAAAAAAAAfAN1CAABvq6UjwAAAABJRU5ErkJggg=="/>
   // ---- state ----
   // A restrained three-quarter presentation of the printed side of the dieline.
   var FLAT_YAW = -14, FLAT_PITCH = -6;
-  var yaw = FLAT_YAW, pitch = FLAT_PITCH, userZoom = 1;
+  var yaw = FLAT_YAW, pitch = FLAT_PITCH;
   var vYaw = 0, vPitch = 0;
   var fold = 0, foldTarget = 0;
   var dragging = false, showBottle = false;
@@ -1360,21 +1360,17 @@ AAAAAAAAAAAAAAAAfAN1CAABvq6UjwAAAABJRU5ErkJggg=="/>
       "translate3d(" + px((1 - fold) * -W * 0.55) + "," + px((1 - fold) * H * 0.12) + "," + px(fold * D / 2) + ")";
 
     // Fit the current state to the actual iframe, rather than to a device breakpoint.
-    // The flat dieline is much wider than the folded box, so both states get their
-    // own interpolated fit while retaining the visitor's zoom adjustment.
+    // Scale the completed 3D projection as a single 2D image. The box geometry and
+    // perspective therefore remain identical on phones, tablets and desktop screens.
     var vw = Math.max(1, viewport.clientWidth), vh = Math.max(1, viewport.clientHeight);
     var usableW = Math.max(1, vw - 20), usableH = Math.max(1, vh - 64);
     var flatScale = Math.min(usableW / 1080, usableH / 600);
     var boxScale = Math.min(usableW / 560, usableH / 430);
-    // Keep the wide dieline comfortably inside the frame, but let the much
-    // smaller folded carton use more of the available area.
     var fitScale = flatScale * (1 - fold) * 0.86 + boxScale * fold;
-    camera.style.perspective = px(Math.max(900, Math.min(2400, vw * 2.5)));
-    // Zoom the already-composed camera output in 2D. Scaling the 3D orbit itself
-    // also scales its depth, which exaggerates perspective and deforms the box.
-    camera.style.transform = "scale(" + userZoom.toFixed(4) + ")";
+    camera.style.perspective = "2400px";
+    camera.style.transform = "scale(" + fitScale.toFixed(4) + ")";
     orbit.style.transform =
-      "rotateX(" + pitch + "deg) rotateY(" + yaw + "deg) scale(" + fitScale.toFixed(4) + ")";
+      "rotateX(" + pitch + "deg) rotateY(" + yaw + "deg)";
     viewport.classList.toggle("locked", foldTarget < 0.5);
 
     // fade each plane individually: group opacity would flatten the 3D and
@@ -1445,13 +1441,6 @@ AAAAAAAAAAAAAAAAfAN1CAABvq6UjwAAAABJRU5ErkJggg=="/>
   viewport.addEventListener("pointerup", endDrag);
   viewport.addEventListener("pointercancel", endDrag);
 
-  viewport.addEventListener("wheel", function (e) {
-    e.preventDefault();
-    userZoom *= Math.exp(-e.deltaY * 0.0032);
-    userZoom = Math.max(0.45, Math.min(2.4, userZoom));
-    hideHint();
-  }, { passive: false });
-
   // ---- controls ----
   var foldBtn = $("foldBtn");
 
@@ -1478,8 +1467,8 @@ AAAAAAAAAAAAAAAAfAN1CAABvq6UjwAAAABJRU5ErkJggg=="/>
 
   // small scripting API (console / automation)
   window.boxViewer = {
-    setView: function (y, p, z) {
-      yaw = y; pitch = p; if (z !== undefined) userZoom = z;
+    setView: function (y, p) {
+      yaw = y; pitch = p;
       vYaw = vPitch = 0;
     },
     setFold: function (t, animate) {
